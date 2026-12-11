@@ -21,10 +21,10 @@ module.exports = async function handler(req, res) {
     if (process.env.BILLING_ENABLED !== 'true') throw c.httpError(503, 'Subscriptions are not open yet.');
     if (plan.hasSubscription) throw c.httpError(409, 'You already have a subscription. Manage billing instead.');
     const price = await stripe.prices.retrieve(priceId);
-    if (!price.active || price.currency !== 'usd' || price.unit_amount !== 999 || price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1) throw c.httpError(503, 'The subscription price is not configured correctly.');
+    if (price.livemode !== (c.stripeMode() === 'live') || !price.active || price.currency !== 'usd' || price.unit_amount !== 999 || price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1) throw c.httpError(503, 'The subscription price is not configured correctly.');
     if (!plan.customer) {
       const customer = await stripe.customers.create({ email: account.email, metadata: { bb_user_id: account.id } }, { idempotencyKey: 'bb-customer-' + account.id });
-      await c.db('bb_profiles?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ user_id: account.id, stripe_customer_id: customer.id }) });
+      await c.db(c.profileTable() + '?on_conflict=user_id', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ user_id: account.id, stripe_customer_id: customer.id }) });
       plan = await c.membership(account);
       if (!plan.customer) throw c.httpError(503, 'Could not prepare billing.');
       if (plan.hasSubscription) throw c.httpError(409, 'You already have a subscription.');

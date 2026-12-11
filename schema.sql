@@ -39,3 +39,12 @@ end;
 $$;
 revoke execute on function public.bb_reserve_generation(uuid,integer) from public, anon, authenticated;
 grant execute on function public.bb_reserve_generation(uuid,integer) to service_role;
+
+-- Isolate sandbox Stripe customers from real subscriptions.
+create table if not exists public.bb_test_profiles (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  stripe_customer_id text not null unique
+);
+alter table public.bb_test_profiles enable row level security;
+revoke all on public.bb_test_profiles from anon, authenticated;
+grant select, insert, update on public.bb_test_profiles to service_role;

@@ -27,3 +27,12 @@ test('Supabase opaque keys are sent only in apikey, retaining explicit user bear
     for(const [name,value] of Object.entries({SUPABASE_URL:oldUrl,SUPABASE_SERVICE_ROLE_KEY:oldService,SUPABASE_ANON_KEY:oldAnon})){if(value===undefined)delete process.env[name];else process.env[name]=value;}
   }
 });
+test('Stripe sandbox and live customer records and API keys are isolated',()=>{
+ const oldEnv=process.env.VERCEL_ENV, oldKey=process.env.STRIPE_SECRET_KEY;
+ try{
+  process.env.VERCEL_ENV='preview';process.env.STRIPE_SECRET_KEY='sk_test_example';assert.equal(c.profileTable(),'bb_test_profiles');assert.equal(c.stripeKey(),'sk_test_example');
+  process.env.STRIPE_SECRET_KEY='sk_live_example';assert.throws(()=>c.stripeKey());
+  process.env.VERCEL_ENV='production';assert.equal(c.profileTable(),'bb_profiles');assert.equal(c.stripeKey(),'sk_live_example');
+  process.env.STRIPE_SECRET_KEY='sk_test_example';assert.throws(()=>c.stripeKey());
+ }finally{for(const [name,value] of Object.entries({VERCEL_ENV:oldEnv,STRIPE_SECRET_KEY:oldKey})){if(value===undefined)delete process.env[name];else process.env[name]=value;}}
+});
