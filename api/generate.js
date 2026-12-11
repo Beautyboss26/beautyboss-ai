@@ -15,7 +15,7 @@ module.exports = async function handler(req, res) {
     const response = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST', signal: AbortSignal.timeout(30000),
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      body: JSON.stringify({ model: 'gpt-5-mini', input: [{ role:'system',content:'You are BeautyBoss AI, a professional beauty-business assistant. ' + c.instructions[tool] + ' Keep replies practical, concise, and ready to use. Do not invent business facts.' },{ role:'user',content:text.trim() }], max_output_tokens:1200, reasoning:{effort:'low'} })
+      body: JSON.stringify({ model: process.env.OPENAI_MODEL || 'gpt-6-luna', input: [{ role:'system',content:'You are BeautyBoss AI, a professional beauty-business assistant. ' + c.instructions[tool] + ' Keep replies practical, concise, and ready to use. Do not invent business facts.' },{ role:'user',content:text.trim() }], max_output_tokens:1200, reasoning:{effort:'low'} })
     });
     if (!response.ok) {
       const upstream = await response.json().catch(() => null);
