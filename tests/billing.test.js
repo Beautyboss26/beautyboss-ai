@@ -1,0 +1,94 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const c = require('../lib/core');
+const billing = require('../api/billing');
+
+const validPrice = { livemode: false, active: true, currency: 'usd',
+  unit_amount: 999, recurring: { interval: 'month', interval_count: 1 } };
+
+async function simulate({ enabled = 'true', price = validPrice,
+  plan = { customer: 'cus_fixture', pro: false }, open = [],
+  action = 'checkout', env = 'preview' } = {}) {
+  const names = ['BILLING_ENABLED', 'STRIPE_PRICE_ID', 'APP_URL', 'VERCEL_ENV'];
+  const beforeEnv = Object.fromEntries(names.map(n => [n, process.env[n]]));
+  const before = Object.fromEntries(['user','membership','payments'].map(n => [n,c[n]]));
+  const calls = [];
+  let code, result;
+  try {
+    Object.assign(process.env, { BILLING_ENABLED: enabled, STRIPE_PRICE_ID: 'price_fixture',
+      APP_URL: 'https://fixture.example', VERCEL_ENV: env });
+    c.user = async () => ({ id: 'fixture_user', email: 'test@example.invalid' });
+    c.membership = async () => plan;
+    c.payments = () => ({
+      prices: { retrieve: async (id) => { calls.push(['price',id]); return price; } },
+      checkout: { sessions: {
+        list: async (params) => { calls.push(['list',params]); return { data: open }; },
+        create: async (params, options) => { calls.push(['checkout',params,options]); return { url:'https://checkout.stripe.test/fixture' }; },
+      } },
+      billingPortal: { sessions: { create: async (params) => { calls.push(['portal',params]); return {url:'https://billing.stripe.test/fixture'}; } } },
+    });
+    const req = { method: 'POST', headers: { host: 'fixture.example', origin: 'https://fixture.example' }, body: { action } };
+    const res = { setHeader() {}, status(n) { code=n; return this; }, json(v) { result=v; return this; } };
+    await billing(req,res);
+    return { code, result, calls };
+  } finally {
+    Object.assign(c, before);
+    for (const name of names) if (beforeEnv[name] === undefined) delete process.env[name]; else process.env[name] = beforeEnv[name];
+  }
+}
+
+test('preview checkout creates subscription for exactly the configured monthly price',async()=>{
+  const { code,result,calls }=await simulate();
+  assert.equal(code,200);
+  assert.equal(result.url,'https://checkout.stripe.test/fixture');
+  const checkout = calls.find(x=>x[0]==='checkout');
+  assert.equal(checkout[1].mode,'subscription');
+  assert.deepEqual(checkout[1].line_items,[{price:'price_fixture',quantity:1}]);
+  assert.equal(checkout[1].customer,'cus_fixture');
+  assert.equal(checkout[1].client_reference_id,'fixture_user');
+  assert.equal(checkout[1].success_url,'https://fixture.example/?billing=success');
+  assert.match(checkout[2].idempotencyKey,/^bb-checkout-fixture_user-/);
+});
+test('disabled billing makes no Stripe checkout or price requests',async()=>{
+  const {code,calls}=await simulate({enabled:'false'});
+  assert.equal(code,503);
+  assert.deepEqual(calls,[]);
+});
+test('checkout refuses wrong price, recurrence, currency, and live price in test mode',async()=>{
+  for (const patch of [{unit_amount:1000},{currency:'eur'},{livemode:true},{active:false},{recurring:{interval:'year',interval_count:1}},{recurring:{interval:'month',interval_count:2}}]) {
+    const {code,calls}=await simulate({price:{...validPrice,...patch}});
+    assert.equal(code,503);
+    assert.deepEqual(calls,[['price','price_fixture']]);
+  }
+});
+test('checkout refuses an existing subscription and reuses open checkout',async()=>{
+  const existing=await simulate({plan:{customer:'cus_fixture',hasSubscription:true}});
+  assert.equal(existing.code,409);
+  assert.deepEqual(existing.calls,[]);
+  const reused=await simulate({open:[{mode:'subscription',url:'https://checkout.stripe.test/already-open'}]});
+  assert.equal(reused.code,200);
+  assert.equal(reused.result.url,'https://checkout.stripe.test/already-open');
+  assert.equal(reused.calls.some(x=>x[0]==='checkout'),false);
+});
+test('billing portal uses the signed-in customer and configured return URL',async()=>{
+  const {code,calls}=await simulate({action:'portal'});
+  assert.equal(code,200);
+  assert.deepEqual(calls,[['portal',{customer:'cus_fixture',return_url:'https://fixture.example/'}]]);
+});
+test('mis-pasted variable names and publishable keys cannot authorize billing',()=>{
+  const set = process.env.STRIPE_SECRET_KEY, env = process.env.VERCEL_ENV;
+  try {
+    process.env.VERCEL_ENV='preview';
+    for(const key of ['STRIPE_SECRET_KEY','pk_test_fixture','sk_live_fixture','rk_live_fixture']) {
+      process.env.STRIPE_SECRET_KEY=key;
+      assert.throws(()=>c.stripeKey(), /Billing environment is not configured correctly/);
+    }
+    for(const key of ['sk_test_fixture','rk_test_fixture']) {
+      process.env.STRIPE_SECRET_KEY=' '+key+' ';
+      assert.equal(c.stripeKey(),key);
+    }
+  } finally {
+    if(set===undefined) delete process.env.STRIPE_SECRET_KEY; else process.env.STRIPE_SECRET_KEY=set;
+    if(env===undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV=env;
+  }
+});
