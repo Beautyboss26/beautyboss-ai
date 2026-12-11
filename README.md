@@ -1,1 +1,14 @@
-# beautyboss-ai
+# BeautyBoss AI — membership launch candidate
+
+Existing beauty-business AI service with six generation tools, email-code sign-in, Free and Pro accounts, daily server-side quotas, Stripe Checkout and customer portal, and recent Pro results. This branch is **not ready to merge or accept real payments until the setup and sandbox tests below pass**.
+
+## Setup (owner approval required)
+1. Create a dedicated Supabase project. Apply `schema.sql` in its SQL editor. Configure email confirmations and the Confirm signup **and** Magic link email templates to display `{{ .Token }}`; configure a verified sender/custom SMTP suitable for real customers and authentication rate limits. Keep the service-role key strictly server-side.
+2. Configure the following Vercel **preview** environment variables (do not commit secret values): `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, `STRIPE_SECRET_KEY` (test), `STRIPE_PRICE_ID` (test recurring USD 999/month), `STRIPE_WEBHOOK_SECRET` (test endpoint), `APP_URL` (preview HTTPS URL), and `BILLING_ENABLED=true` **only in the sandbox preview**. Set up the Stripe customer portal with cancellation. The checkout verifies the actual price server-side. Pro status is checked against Stripe directly, not based on an untrusted client flag or webhook ordering.
+3. Configure Stripe test webhook destination at /api/stripe-webhook. Verify raw-body signature handling in the actual runtime. The webhook acknowledges verified events; membership is refreshed from Stripe on each protected operation.
+4. Launch checklist: test email code on new and returning accounts, expired codes, sign-out, multiple users' isolated history, simultaneous requests at quota boundary, five free generations, Pro-only tool denial, sandbox checkout, Pro activation after confirmed payment, billing portal cancellation and loss of Pro when subscription ends. Test failed payments, unsupported price, expired session, double-click checkout and invalid webhook signatures. Verify that Vercel uses a server-only environment and that database policies deny anon/authenticated direct table access.
+5. Review pricing economics, quotas, data retention/deletion policy, privacy notice and terms. The current session lasts up to an hour and signs in again with a code afterwards. Failed AI requests reserve a generation to prevent abuse. Rate limits must be verified before opening public access. No legacy checkout email is automatically linked to an account; reconcile any existing real customers securely before public launch.
+6. Only after tests and owner approval: configure production environment variables separately, use the **live** Stripe price and webhook secrets, and enable billing. Do not expose the production checkout until automatic Pro access works. Merge only after review and a rollback plan.
+
+## Local checks
+Run `npm install`, then `npm test`. Unit tests cover basic policy and access validation; they do not simulate real Supabase, Stripe, OpenAI or Vercel access.
