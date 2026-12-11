@@ -1,56 +1,27 @@
+const c = require('../lib/core');
 module.exports = async function handler(req, res) {
-  if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
-  }
-
+  c.secure(res);
   try {
-    const { prompt } = req.body;
-
-    if (!prompt) {
-      return res.status(400).json({ error: "Please enter a request." });
-    }
-
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-5-mini",
-        input: [
-          {
-            role: "system",
-            content:
-              "You are BeautyBoss AI, a professional business assistant for hairstylists, braiders, nail technicians, makeup artists, estheticians, and salon owners. Follow the user's request and do not simply repeat it. Keep responses concise, polished, practical, and ready to copy and use."
-          },
-          {
-            role: "user",
-            content: prompt
-          }
-        ],
-        max_output_tokens: 1200,
- reasoning: { effort: "low" }
-   }),
+    if (req.method !== 'POST') throw c.httpError(405, 'Method not allowed.');
+    c.sameOrigin(req);
+    const account = await c.user(req);
+    const { tool, text } = c.body(req);
+    if (typeof text !== 'string' || !text.trim() || text.length > 3000) throw c.httpError(400, 'Enter a request of 1–3000 characters.');
+    const plan = await c.membership(account);
+    if (!c.allowedTool(tool, plan.pro)) throw c.httpError(403, 'This tool requires Pro or is unavailable.');
+    const key = c.required('OPENAI_API_KEY');
+    const remaining = await c.db('rpc/bb_reserve_generation', { method: 'POST', body: JSON.stringify({ p_user_id: account.id, p_limit: c.quota(plan.pro) }) });
+    if (typeof remaining !== 'number' || remaining < 0) throw c.httpError(429, 'Daily generation limit reached. It resets at midnight UTC.');
+    const response = await fetch('https://api.openai.com/v1/responses', {
+      method: 'POST', signal: AbortSignal.timeout(30000),
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      body: JSON.stringify({ model: 'gpt-5-mini', input: [{ role:'system',content:'You are BeautyBoss AI, a professional beauty-business assistant. ' + c.instructions[tool] + ' Keep replies practical, concise, and ready to use. Do not invent business facts.' },{ role:'user',content:text.trim() }], max_output_tokens:1200, reasoning:{effort:'low'} })
     });
-
+    if (!response.ok) throw c.httpError(502, 'AI service is temporarily unavailable. Please try again later.');
     const data = await response.json();
-
-    if (!response.ok) {
-      console.error(data);
-      return res.status(response.status).json({
-        error: "BeautyBoss AI could not generate a response."
-      });
-    }
-
-    return res.status(200).json({
-    result: data.output?.find(item => item.type === "message")?.content?.find(item => item.type === "output_text")?.text
-    });
-
-  } catch (error) {
-    console.error(error);
-    return res.status(500).json({
-      error: "Something went wrong. Please try again."
-    });
-  }
-}
+    const result = data.output?.filter(i => i.type === 'message').flatMap(i => i.content || []).filter(i => i.type === 'output_text').map(i => i.text).join('\n');
+    if (!result) throw c.httpError(502, 'No AI response was returned. Please try again.');
+    if (plan.pro) await c.db('bb_history', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: account.id, tool, result }) }).catch(() => console.error('History save failed'));
+    return res.status(200).json({ result, remaining });
+  } catch (error) { return c.fail(res, error); }
+};
