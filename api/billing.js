@@ -2,10 +2,13 @@ const c = require('../lib/core');
 module.exports = async function handler(req, res) {
   c.secure(res);
   try {
+    if (req.method === 'GET') return res.status(200).json({ enabled: process.env.BILLING_ENABLED === 'true' });
     if (req.method !== 'POST') throw c.httpError(405, 'Method not allowed.');
     c.sameOrigin(req);
     const account = await c.user(req);
     const { action } = c.body(req);
+    // Fail closed before initializing any Stripe client or reading billing configuration.
+    if (action === 'checkout' && process.env.BILLING_ENABLED !== 'true') throw c.httpError(503, 'Pro subscriptions are coming soon.');
     const stripe = c.payments();
     const priceId = c.required('STRIPE_PRICE_ID');
     const appUrl = new URL(c.required('APP_URL'));
@@ -17,8 +20,6 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ url: portal.url });
     }
     if (action !== 'checkout') throw c.httpError(400, 'Invalid billing action.');
-    // Never offer live checkout until the owner explicitly enables billing.
-    if (process.env.BILLING_ENABLED !== 'true') throw c.httpError(503, 'Subscriptions are not open yet.');
     if (plan.hasSubscription) throw c.httpError(409, 'You already have a subscription. Manage billing instead.');
     const price = await stripe.prices.retrieve(priceId);
     if (price.livemode !== (c.stripeMode() === 'live') || !price.active || price.currency !== 'usd' || price.unit_amount !== 999 || price.recurring?.interval !== 'month' || price.recurring?.interval_count !== 1) throw c.httpError(503, 'The subscription price is not configured correctly.');

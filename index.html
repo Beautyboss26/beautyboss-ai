@@ -28,12 +28,12 @@
 </div>
 <section class="panel" id="creator"><h2 id="toolTitle">Caption Writer</h2><label for="request">What would you like to create?</label><textarea id="request" maxlength="3000" placeholder="Example: Promote knotless braids for $150…"></textarea><button id="generate" class="wide">Generate</button><div class="output" id="output" role="status" aria-live="polite">Your BeautyBoss result will appear here.</div><button id="copy" class="outline" hidden>Copy result</button></section>
 <section class="panel" id="history" hidden><h2>Recent creations</h2><div id="historyList"></div></section>
-<section class="pro" id="pro"><h2>BeautyBoss AI Pro</h2><div class="price">$9.99/month</div><p>✓ Up to 100 AI generations per day</p><p>✓ All six tools, including marketing calendar and business bio</p><p>✓ Recent saved results and subscription management</p><p class="muted">Free membership includes 5 generations per day across the four core tools. Daily limits reset at midnight UTC. Pro renews monthly until canceled.</p><button id="subscribe" class="wide">Upgrade to Pro</button><p class="muted" id="billingStatus" role="status"></p></section>
+<section class="pro" id="pro"><h2>BeautyBoss AI Pro</h2><div class="price">$9.99/month</div><p>✓ Up to 100 AI generations per day</p><p>✓ All six tools, including marketing calendar and business bio</p><p>✓ Recent saved results and subscription management</p><p class="muted">Free membership includes 5 generations per day across the four core tools. Daily limits reset at midnight UTC. Pro renews monthly until canceled.</p><button id="subscribe" class="wide" disabled>Checking availability…</button><p class="muted" id="billingStatus" role="status"></p></section>
 <footer>BeautyBoss AI © 2026 · AI results may contain mistakes. Review before using. Do not enter confidential client information.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let account=null,tool='caption',result='';
+let account=null,tool='caption',result='',billingEnabled=null;
 const names={caption:'Caption Writer',promo:'Promo Generator',reply:'Client Reply',price:'Pricing Helper',calendar:'Marketing Calendar',bio:'Business Bio'};
 async function api(path,body){
   const r=await fetch('/api/'+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -45,8 +45,8 @@ function jump(id){$(id).scrollIntoView({behavior:'smooth',block:'start'})}
 function render(){
   $('signedOut').hidden=!!account;$('signedIn').hidden=!account;
   $('accountJump').textContent=account?'My account':'Sign in';
-  $('subscribe').disabled=!!account?.hasSubscription;
-  $('subscribe').textContent=account?.pro?'Your Pro plan is active':account?.hasSubscription?'Manage your existing subscription':'Upgrade to Pro';
+  $('subscribe').disabled=!!account?.hasSubscription||billingEnabled!==true;
+  $('subscribe').textContent=account?.pro?'Your Pro plan is active':account?.hasSubscription?'Manage your existing subscription':billingEnabled===null?'Checking availability…':billingEnabled?'Upgrade to Pro':'Pro subscriptions coming soon';
   $('manage').hidden=!account?.hasSubscription&&!account?.pro;
   $('history').hidden=!account?.pro;
   if(!account){$('historyList').replaceChildren();return}
@@ -76,5 +76,6 @@ $('generate').onclick=()=>busy($('generate'),async()=>{
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(result);$('copy').textContent='Copied!'}catch{$('copy').textContent='Select the result to copy'}};
 $('subscribe').onclick=()=>busy($('subscribe'),async()=>{if(!account){jump('account');$('accountStatus').textContent='Sign in before upgrading.';return}const data=await api('billing',{action:'checkout'});window.location.assign(data.url)},'billingStatus');
 $('manage').onclick=()=>busy($('manage'),async()=>{const data=await api('billing',{action:'portal'});window.location.assign(data.url)},'accountStatus');
+api('billing').then(data=>{billingEnabled=data.enabled===true;render()}).catch(()=>{billingEnabled=false;render()});
 refresh().then(()=>{if(new URLSearchParams(location.search).get('billing')==='success'){$('billingStatus').textContent=account?.pro?'Your Pro subscription is active!':'Payment status is not confirmed yet. Sign in or refresh to check again.';jump('pro')}});
 </script></body></html>

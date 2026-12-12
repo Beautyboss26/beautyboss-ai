@@ -92,3 +92,37 @@ test('mis-pasted variable names and publishable keys cannot authorize billing',(
     if(env===undefined) delete process.env.VERCEL_ENV; else process.env.VERCEL_ENV=env;
   }
 });
+
+test('public billing availability exposes only an explicit enabled flag and defaults off', async()=>{
+  const old=process.env.BILLING_ENABLED;
+  try {
+    for(const flag of [undefined,'false','true']) {
+      if(flag===undefined) delete process.env.BILLING_ENABLED; else process.env.BILLING_ENABLED=flag;
+      let status,data;
+      await billing({method:'GET',headers:{}},{setHeader(){},status(n){status=n;return this},json(v){data=v;return this}});
+      assert.equal(status,200);
+      assert.deepEqual(data,{enabled:flag==='true'});
+    }
+  } finally {if(old===undefined) delete process.env.BILLING_ENABLED; else process.env.BILLING_ENABLED=old}
+});
+
+test('disabled production checkout fails closed even without any Stripe configuration',async()=>{
+  const names=['BILLING_ENABLED','STRIPE_PRICE_ID','STRIPE_SECRET_KEY','APP_URL','VERCEL_ENV'];
+  const old=Object.fromEntries(names.map(n=>[n,process.env[n]]));
+  const user=c.user,payments=c.payments;
+  try {
+    for(const n of names) delete process.env[n];
+    process.env.VERCEL_ENV='production';
+    c.user=async()=>({id:'fixture-user'});
+    let attempted=false;
+    c.payments=()=>{attempted=true;throw Error('Stripe must not be initialized')};
+    let status,data;
+    await billing({method:'POST',headers:{host:'fixture.example',origin:'https://fixture.example'},body:{action:'checkout'}},{setHeader(){},status(n){status=n;return this},json(v){data=v;return this}});
+    assert.equal(status,503);
+    assert.equal(attempted,false);
+    assert.match(data.error,/coming soon/i);
+  } finally {
+    c.user=user;c.payments=payments;
+    for(const n of names) if(old[n]===undefined) delete process.env[n]; else process.env[n]=old[n];
+  }
+});
