@@ -1,328 +1,87 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BeautyBoss AI</title>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeautyBoss AI — Your beauty business assistant</title>
 <style>
-*{box-sizing:border-box}
-body{
-  margin:0;
-  font-family:Arial,sans-serif;
-  background:#fff7fb;
-  color:#241d23;
-}
-.container{
-  max-width:900px;
-  margin:auto;
-  padding:24px;
-}
-.logo{
-  font-size:30px;
-  font-weight:800;
-}
-.logo span{color:#d94b8e}
-.tag{
-  display:inline-block;
-  margin-top:10px;
-  padding:8px 16px;
-  border-radius:30px;
-  background:#ffe7f2;
-  color:#96345f;
-  font-weight:bold;
-}
-.hero{
-  margin-top:28px;
-  padding:38px 28px;
-  border-radius:35px;
-  color:white;
-  background:linear-gradient(135deg,#43152f,#c34786);
-}
-.hero h1{
-  font-size:42px;
-  margin:0 0 15px;
-}
-.hero p{
-  font-size:20px;
-  line-height:1.5;
-}
-.hero button{
-  width:100%;
-  padding:18px;
-  border:0;
-  border-radius:25px;
-  background:white;
-  color:#7d2c55;
-  font-size:18px;
-  font-weight:bold;
-}
-h2{margin-top:38px}
-.tools{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:16px;
-}
-.card{
-  background:white;
-  padding:22px;
-  border:2px solid #f3d8e5;
-  border-radius:25px;
-  cursor:pointer;
-}
-.card h3{margin:0 0 8px}
-.card p{color:#786b72}
-.generator{
-  margin-top:30px;
-  padding:25px;
-  background:white;
-  border-radius:25px;
-  border:2px solid #f3d8e5;
-}
-textarea{
-  width:100%;
-  min-height:110px;
-  padding:15px;
-  border:1px solid #ddd;
-  border-radius:15px;
-  font-size:16px;
-}
-.generate{
-  margin-top:12px;
-  width:100%;
-  padding:16px;
-  border:0;
-  border-radius:18px;
-  background:#b83d79;
-  color:white;
-  font-size:18px;
-  font-weight:bold;
-}
-.output{
-  margin-top:15px;
-  padding:18px;
-  background:#fff4f9;
-  border-radius:15px;
-  min-height:70px;
-}
-.pro{
-  margin-top:35px;
-  background:#211820;
-  color:white;
-  padding:30px;
-  border-radius:30px;
-}
-.price{
-  color:#ffd56b;
-  font-size:40px;
-  font-weight:bold;
-}
-.pro button{
-  width:100%;
-  padding:17px;
-  background:#ffd56b;
-  border:0;
-  border-radius:20px;
-  font-size:18px;
-  font-weight:bold;
-}
-footer{
-  text-align:center;
-  padding:35px 0;
-  color:#8a7c84;
-}
-@media(max-width:600px){
-  .hero h1{font-size:34px}
-  .tools{grid-template-columns:1fr 1fr}
-}
+*{box-sizing:border-box}body{margin:0;background:#fff7fb;color:#241d23;font-family:Arial,sans-serif}main{max-width:900px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.logo{font-size:30px;font-weight:800}.logo span{color:#d94b8e}button{cursor:pointer;font:inherit;font-weight:bold;border:0;border-radius:15px;padding:13px 18px;background:#a62f6b;color:#fff}button:disabled{opacity:.6;cursor:wait}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #d94b8e;outline-offset:3px}.outline{background:#fff;border:1px solid #d6a4bb;color:#832957}.hero{background:linear-gradient(135deg,#43152f,#c34786);color:white;border-radius:30px;padding:32px;margin:26px 0}.hero h1{font-size:clamp(30px,6vw,44px);margin:8px 0}.hero p{font-size:18px;line-height:1.6}.hero button{background:#fff;color:#7d2c55}.tag{font-size:13px;text-transform:uppercase;letter-spacing:1px}.panel{background:white;border:1px solid #f1d3e1;border-radius:23px;padding:22px;margin:22px 0}h2{margin:0 0 16px}.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tool{background:white;color:#241d23;text-align:left;border:2px solid #f1d3e1;border-radius:20px;padding:16px;min-height:95px}.tool[aria-pressed=true]{border-color:#ad3a75;background:#fff0f7}.tool small{display:block;font-weight:normal;color:#65595f;margin-top:8px}.pro-label{color:#8c3763;font-size:12px;letter-spacing:.5px}.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.row>*{min-width:0}.muted{color:#6f626a;font-size:14px;line-height:1.55}input,textarea{width:100%;font:inherit;border:1px solid #cebfc7;border-radius:12px;padding:12px;margin:6px 0 12px}textarea{min-height:120px;resize:vertical}.output{white-space:pre-wrap;background:#fff2f8;min-height:75px;border-radius:12px;padding:16px;line-height:1.5;margin-top:12px;overflow-wrap:anywhere}.pro{background:#211820;color:white;border-radius:25px;padding:26px;margin-top:25px}.pro .price{font-size:36px;color:#ffd56b;font-weight:800}.pro button{background:#ffd56b;color:#241d23}.pro .muted{color:#e1cbd8}.status{font-size:14px;color:#832957;min-height:20px;line-height:1.5}.wide{width:100%}footer{text-align:center;color:#756771;padding:30px 0;font-size:13px}details{padding:12px 0;border-bottom:1px solid #f1d3e1}summary{cursor:pointer;font-weight:bold}details p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}[hidden]{display:none!important}
+@media(max-width:550px){main{padding:15px}.hero{padding:24px}.tools{grid-template-columns:1fr 1fr}.tool{padding:12px;font-size:14px}.panel{padding:17px}}
 </style>
 </head>
-
-<body>
-
-<div class="container">
-
-<div class="logo">BeautyBoss <span>AI</span></div>
-<div class="tag">Beauty Business Assistant</div>
-
-<section class="hero">
-<h1>Grow your beauty business faster.</h1>
-<p>Create captions, promotions, client messages and pricing ideas in seconds.</p>
-<button onclick="document.getElementById('creator').scrollIntoView()">
-Create something now
-</button>
-</section>
-
-<h2>AI Tools</h2>
-
-<div class="tools">
-
-<div class="card" onclick="chooseTool('caption')">
-<h3>📱 Caption Writer</h3>
-<p>Instagram & TikTok captions</p>
+<body><main>
+<header><div class="logo">BeautyBoss <span>AI</span></div><button id="accountJump" class="outline">Sign in</button></header>
+<section class="hero"><div class="tag">Beauty business assistant</div><h1>Grow your beauty business faster.</h1><p>Ready-to-use captions, client replies, promotions and pricing ideas made for independent beauty professionals.</p><button id="start">Create something now</button></section>
+<section class="panel" id="account"><h2>Your membership</h2><div id="signedOut">
+<p class="muted">Start free. We will email you a code to create an account or sign in. No password needed.</p>
+<label for="email">Email address</label><input id="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com">
+<button id="requestCode">Email me a code</button>
+<div id="verifyArea" hidden><label for="code">Code from your email</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"><button id="verify">Verify and sign in</button></div></div>
+<div id="signedIn" hidden><strong id="memberEmail"></strong><p id="planStatus"></p><div class="row"><button id="manage" class="outline" hidden>Manage subscription</button><button id="logout" class="outline">Sign out</button></div></div><p class="status" id="accountStatus" role="status" aria-live="polite"></p></section>
+<h2>AI Tools</h2><div class="tools" id="tools">
+<button class="tool" data-tool="caption" aria-pressed="true">📱 Caption Writer<small>Instagram &amp; TikTok captions</small></button>
+<button class="tool" data-tool="promo" aria-pressed="false">💸 Promo Generator<small>Deals that attract clients</small></button>
+<button class="tool" data-tool="reply" aria-pressed="false">💬 Client Reply<small>Professional message responses</small></button>
+<button class="tool" data-tool="price" aria-pressed="false">💎 Pricing Helper<small>Ideas for service pricing</small></button>
+<button class="tool" data-tool="calendar" aria-pressed="false">🗓 Marketing Calendar <span class="pro-label">PRO</span><small>Plan a month's content</small></button>
+<button class="tool" data-tool="bio" aria-pressed="false">✨ Business Bio <span class="pro-label">PRO</span><small>Professional service descriptions</small></button>
 </div>
-
-<div class="card" onclick="chooseTool('promo')">
-<h3>💸 Promo Generator</h3>
-<p>Deals that attract clients</p>
-</div>
-
-<div class="card" onclick="chooseTool('reply')">
-<h3>💬 Client Reply</h3>
-<p>Professional message responses</p>
-</div>
-
-<div class="card" onclick="chooseTool('price')">
-<h3>💎 Pricing Helper</h3>
-<p>Ideas for service pricing</p>
-</div>
-
-</div>
-
-<div class="generator" id="creator">
-<h2 id="toolTitle">Create with BeautyBoss AI</h2>
-
-<textarea id="request"
-placeholder="Example: Write an Instagram caption for knotless braids..."></textarea>
-
-<button class="generate" onclick="generateContent()">
-✨ Generate
-</button>
-
-<div class="output" id="output">
-Your BeautyBoss result will appear here.
-</div>
-</div>
-
-<div class="pro">
-<h2>👑 BeautyBoss AI Pro</h2>
-<div class="price">$9.99/month</div>
-
-<p>✓ Unlimited AI generations</p>
-<p>✓ Promo calendar ideas</p>
-<p>✓ Business bios & service descriptions</p>
-<p>✓ Premium marketing tools</p>
-
-<script async
-  src="https://js.stripe.com/v3/buy-button.js">
-</script>
-
-<stripe-buy-button
-  buy-button-id="buy_btn_1UAu4hFSV4E4AL50NDzYiMXv"
-  publishable-key="pk_live_51UAr4nFSV4E4AL50skaVFZTPnUeN6Po6gBauuEKRSSuQaQhH2llLOtmkHBKfH2sflwDuRrdRdgiYjqyauBjhVSQJ00RHqfPZIg"
->
-</stripe-buy-button>
-
-
-
-
-
-
-</div>
-
-<footer>
-BeautyBoss AI © 2026
-</footer>
-
-</div>
-
+<section class="panel" id="creator"><h2 id="toolTitle">Caption Writer</h2><label for="request">What would you like to create?</label><textarea id="request" maxlength="3000" placeholder="Example: Promote knotless braids for $150…"></textarea><button id="generate" class="wide">Generate</button><div class="output" id="output" role="status" aria-live="polite">Your BeautyBoss result will appear here.</div><button id="copy" class="outline" hidden>Copy result</button></section>
+<section class="panel" id="history" hidden><h2>Recent creations</h2><div id="historyList"></div></section>
+<section class="pro" id="pro"><h2>BeautyBoss AI Pro</h2><div class="price">$9.99/month</div><p>✓ Up to 100 AI generations per day</p><p>✓ All six tools, including marketing calendar and business bio</p><p>✓ Recent saved results and subscription management</p><p class="muted">Free membership includes 5 generations per day across the four core tools. Daily limits reset at midnight UTC. Pro renews monthly until canceled. Cancel renewal from Manage subscription. See the subscription terms below.</p><button id="subscribe" class="wide" disabled>Checking availability…</button><p class="muted" id="billingStatus" role="status"></p></section>
+<section class="panel" id="support"><h2>Help &amp; support</h2><p class="muted">Have a question about your account, subscription, privacy, or a result? Send a message here. We use your account email to respond. Do not include passwords, card numbers, or confidential client details.</p><div id="supportSignedOut"><button class="outline" id="supportSignIn">Sign in to contact support</button></div><div id="supportSignedIn" hidden><label for="supportMessage">Your message</label><textarea id="supportMessage" maxlength="2000" placeholder="How can we help?"></textarea><button id="sendSupport">Send message</button></div><p id="supportStatus" class="status" role="status" aria-live="polite"></p>
+<details><summary>Privacy notice</summary><p>BeautyBoss AI uses your verified email address and account identifier to provide your account. We track daily usage and, for Pro members, save recent generated results. Sign-in uses a secure session cookie. Supabase processes account and support data, Resend delivers login codes, Vercel hosts the service, and OpenAI processes generation requests. Stripe processes payments and subscription information; BeautyBoss AI does not collect your full card details. Avoid including client names, confidential information, payment details, or other sensitive personal information in prompts. Use the support form above to request account assistance or access, correction, or deletion of your information.</p></details>
+<details><summary>Subscription &amp; usage terms</summary><p>Free membership includes five generations per day across the four core tools. Pro is $9.99 USD per month, billed automatically each month until canceled; it includes up to 100 generations per day, six tools, and recent saved results. Daily limits reset at midnight UTC. You can manage or cancel your subscription through Manage subscription; if canceled at the end of the paid period, access continues until that date. Review the payment and renewal terms at Stripe Checkout before subscribing. Contact support for billing questions. AI-generated material can be inaccurate; review it before using it with customers. Use the service lawfully and do not submit private client information, abuse the service, or attempt to bypass account or usage limits.</p></details></section>
+<footer>BeautyBoss AI © 2026 · AI results may contain mistakes. Review before using. Do not enter confidential client information.</footer>
+</main>
 <script>
-let tool="general";
-
-function chooseTool(type){
- tool=type;
-
- const names={
- caption:"📱 Caption Writer",
- promo:"💸 Promo Generator",
- reply:"💬 Client Reply",
- price:"💎 Pricing Helper"
- };
-
- document.getElementById("toolTitle").innerText=names[type];
- document.getElementById("creator").scrollIntoView({behavior:"smooth"});
+const $=id=>document.getElementById(id);
+let account=null,tool='caption',result='',billingEnabled=null;
+const names={caption:'Caption Writer',promo:'Promo Generator',reply:'Client Reply',price:'Pricing Helper',calendar:'Marketing Calendar',bio:'Business Bio'};
+async function api(path,body){
+  const r=await fetch('/api/'+path,body===undefined?{cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const data=await r.json().catch(()=>({error:'Service unavailable.'}));
+  if(!r.ok)throw Object.assign(new Error(data.error||'Request failed.'),{status:r.status});
+  return data;
 }
- 
- async function generateContent() {
-  const text = document.getElementById("request").value.trim();
-  const output = document.getElementById("output");
-
-  if (!text) {
-    output.innerText = "Please tell BeautyBoss what you need.";
-    return;
-  }
-
-  output.innerText = "✨ BeautyBoss AI is creating your result...";
-
-  const instructions = {
-    caption: "Write a professional, engaging social media caption for this beauty business request:",
-    promo: "Create an attractive beauty business promotion for this request:",
-    reply: "Write a professional and friendly reply to this beauty client message:",
-    price: "Give helpful beauty service pricing guidance for this request:"
-  };
-
-  const prompt =
-    (instructions[tool] || "Help with this beauty business request:") +
-    "\n\n" +
-    text;
-
-  try {
-    const response = await fetch("/api/generate", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ prompt: prompt })
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || "Request failed");
-    }
-
-    output.innerText = data.result;
-
-  } catch (error) {
-    output.innerText =
-      "BeautyBoss AI could not generate a response. Please try again.";
-  }
+function jump(id){$(id).scrollIntoView({behavior:'smooth',block:'start'})}
+function render(){
+  $('signedOut').hidden=!!account;$('signedIn').hidden=!account;
+  $('supportSignedOut').hidden=!!account;$('supportSignedIn').hidden=!account;
+  $('accountJump').textContent=account?'My account':'Sign in';
+  $('subscribe').disabled=!!account?.hasSubscription||billingEnabled!==true;
+  $('subscribe').textContent=account?.pro?'Your Pro plan is active':account?.hasSubscription?'Manage your existing subscription':billingEnabled===null?'Checking availability…':billingEnabled?'Upgrade to Pro':'Pro subscriptions coming soon';
+  $('manage').hidden=!account?.hasSubscription&&!account?.pro;
+  $('history').hidden=!account?.pro;
+  if(!account){$('historyList').replaceChildren();$('supportMessage').value='';$('supportStatus').textContent='';return}
+  $('memberEmail').textContent=account.email;
+  $('planStatus').textContent=(account.pro?'Pro':'Free')+' membership · '+account.remaining+' generations remaining today';
+  const list=$('historyList');list.replaceChildren();
+  if(!account.history?.length){list.textContent='No saved results yet.';return}
+  for(const entry of account.history){const d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('p');s.textContent=(names[entry.tool]||entry.tool)+' · '+new Date(entry.created_at).toLocaleDateString();p.textContent=entry.result;d.append(s,p);list.append(d)}
 }
-
- 
-   
-   
-   
-   
-   
-   
-   
-  
-   
-  
-
-
-
-   
-   
-   
-   
-   
- 
-
- 
-   
-   
-   
-     
- 
-
- 
-  
- 
-
-
-</script>
-</body>
-</html>
+async function refresh(){
+  try{account=await api('account');$('accountStatus').textContent=''}catch(e){account=null;if(e.status!==401)$('accountStatus').textContent=e.message}render();
+}
+async function busy(button,fn,status){button.disabled=true;try{await fn()}catch(e){if(status)$(status).textContent=e.message}finally{button.disabled=false;render()}}
+$('requestCode').onclick=()=>busy($('requestCode'),async()=>{await api('account',{action:'request',email:$('email').value.trim()});$('verifyArea').hidden=false;$('accountStatus').textContent='Check your email for a sign-in code.'},'accountStatus');
+$('verify').onclick=()=>busy($('verify'),async()=>{await api('account',{action:'verify',email:$('email').value.trim(),code:$('code').value.trim()});$('code').value='';$('verifyArea').hidden=true;await refresh()},'accountStatus');
+$('logout').onclick=()=>busy($('logout'),async()=>{await api('account',{action:'logout'});account=null;result='';$('request').value='';$('output').textContent='Your BeautyBoss result will appear here.';$('copy').hidden=true;$('accountStatus').textContent='Signed out.'},'accountStatus');
+$('supportSignIn').onclick=()=>jump('account');
+$('sendSupport').onclick=()=>busy($('sendSupport'),async()=>{await api('support',{message:$('supportMessage').value.trim()});$('supportMessage').value='';$('supportStatus').textContent='Message received. We will review your request.'},'supportStatus');
+$('accountJump').onclick=()=>jump('account');$('start').onclick=()=>jump(account?'creator':'account');
+for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{tool=b.dataset.tool;for(const other of document.querySelectorAll('[data-tool]'))other.setAttribute('aria-pressed',String(other===b));$('toolTitle').textContent=names[tool];jump('creator')};
+$('generate').onclick=()=>busy($('generate'),async()=>{
+  $('copy').hidden=true;result='';
+  if(!account){$('output').textContent='Sign in to create with BeautyBoss.';jump('account');return}
+  if(['calendar','bio'].includes(tool)&&!account.pro){$('output').textContent='This tool requires Pro.';jump('pro');return}
+  if(!$('request').value.trim()){$('output').textContent='Please tell BeautyBoss what you need.';return}
+  $('output').textContent='BeautyBoss is creating your result…';
+  try{const data=await api('generate',{tool,text:$('request').value.trim()});result=data.result;$('output').textContent=result;$('copy').hidden=false;await refresh()}catch(e){$('output').textContent=e.message;await refresh();if(e.status===401)jump('account')}
+},'accountStatus');
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(result);$('copy').textContent='Copied!'}catch{$('copy').textContent='Select the result to copy'}};
+$('subscribe').onclick=()=>busy($('subscribe'),async()=>{if(!account){jump('account');$('accountStatus').textContent='Sign in before upgrading.';return}const data=await api('billing',{action:'checkout'});window.location.assign(data.url)},'billingStatus');
+$('manage').onclick=()=>busy($('manage'),async()=>{const data=await api('billing',{action:'portal'});window.location.assign(data.url)},'accountStatus');
+api('billing').then(data=>{billingEnabled=data.enabled===true;render()}).catch(()=>{billingEnabled=false;render()});
+refresh().then(()=>{if(new URLSearchParams(location.search).get('billing')==='success'){$('billingStatus').textContent=account?.pro?'Your Pro subscription is active!':'Payment status is not confirmed yet. Sign in or refresh to check again.';jump('pro')}});
+</script></body></html>
