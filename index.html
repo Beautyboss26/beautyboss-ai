@@ -28,7 +28,10 @@
 </div>
 <section class="panel" id="creator"><h2 id="toolTitle">Caption Writer</h2><label for="request">What would you like to create?</label><textarea id="request" maxlength="3000" placeholder="Example: Promote knotless braids for $150…"></textarea><button id="generate" class="wide">Generate</button><div class="output" id="output" role="status" aria-live="polite">Your BeautyBoss result will appear here.</div><button id="copy" class="outline" hidden>Copy result</button></section>
 <section class="panel" id="history" hidden><h2>Recent creations</h2><div id="historyList"></div></section>
-<section class="pro" id="pro"><h2>BeautyBoss AI Pro</h2><div class="price">$9.99/month</div><p>✓ Up to 100 AI generations per day</p><p>✓ All six tools, including marketing calendar and business bio</p><p>✓ Recent saved results and subscription management</p><p class="muted">Free membership includes 5 generations per day across the four core tools. Daily limits reset at midnight UTC. Pro renews monthly until canceled.</p><button id="subscribe" class="wide" disabled>Checking availability…</button><p class="muted" id="billingStatus" role="status"></p></section>
+<section class="pro" id="pro"><h2>BeautyBoss AI Pro</h2><div class="price">$9.99/month</div><p>✓ Up to 100 AI generations per day</p><p>✓ All six tools, including marketing calendar and business bio</p><p>✓ Recent saved results and subscription management</p><p class="muted">Free membership includes 5 generations per day across the four core tools. Daily limits reset at midnight UTC. Pro renews monthly until canceled. Cancel renewal from Manage subscription. See the subscription terms below.</p><button id="subscribe" class="wide" disabled>Checking availability…</button><p class="muted" id="billingStatus" role="status"></p></section>
+<section class="panel" id="support"><h2>Help &amp; support</h2><p class="muted">Have a question about your account, subscription, privacy, or a result? Send a message here. We use your account email to respond. Do not include passwords, card numbers, or confidential client details.</p><div id="supportSignedOut"><button class="outline" id="supportSignIn">Sign in to contact support</button></div><div id="supportSignedIn" hidden><label for="supportMessage">Your message</label><textarea id="supportMessage" maxlength="2000" placeholder="How can we help?"></textarea><button id="sendSupport">Send message</button></div><p id="supportStatus" class="status" role="status" aria-live="polite"></p>
+<details><summary>Privacy notice</summary><p>BeautyBoss AI uses your verified email address and account identifier to provide your account. We track daily usage and, for Pro members, save recent generated results. Sign-in uses a secure session cookie. Supabase processes account and support data, Resend delivers login codes, Vercel hosts the service, and OpenAI processes generation requests. Stripe processes payments and subscription information; BeautyBoss AI does not collect your full card details. Avoid including client names, confidential information, payment details, or other sensitive personal information in prompts. Use the support form above to request account assistance or access, correction, or deletion of your information.</p></details>
+<details><summary>Subscription &amp; usage terms</summary><p>Free membership includes five generations per day across the four core tools. Pro is $9.99 USD per month, billed automatically each month until canceled; it includes up to 100 generations per day, six tools, and recent saved results. Daily limits reset at midnight UTC. You can manage or cancel your subscription through Manage subscription; if canceled at the end of the paid period, access continues until that date. Review the payment and renewal terms at Stripe Checkout before subscribing. Contact support for billing questions. AI-generated material can be inaccurate; review it before using it with customers. Use the service lawfully and do not submit private client information, abuse the service, or attempt to bypass account or usage limits.</p></details></section>
 <footer>BeautyBoss AI © 2026 · AI results may contain mistakes. Review before using. Do not enter confidential client information.</footer>
 </main>
 <script>
@@ -44,12 +47,13 @@ async function api(path,body){
 function jump(id){$(id).scrollIntoView({behavior:'smooth',block:'start'})}
 function render(){
   $('signedOut').hidden=!!account;$('signedIn').hidden=!account;
+  $('supportSignedOut').hidden=!!account;$('supportSignedIn').hidden=!account;
   $('accountJump').textContent=account?'My account':'Sign in';
   $('subscribe').disabled=!!account?.hasSubscription||billingEnabled!==true;
   $('subscribe').textContent=account?.pro?'Your Pro plan is active':account?.hasSubscription?'Manage your existing subscription':billingEnabled===null?'Checking availability…':billingEnabled?'Upgrade to Pro':'Pro subscriptions coming soon';
   $('manage').hidden=!account?.hasSubscription&&!account?.pro;
   $('history').hidden=!account?.pro;
-  if(!account){$('historyList').replaceChildren();return}
+  if(!account){$('historyList').replaceChildren();$('supportMessage').value='';$('supportStatus').textContent='';return}
   $('memberEmail').textContent=account.email;
   $('planStatus').textContent=(account.pro?'Pro':'Free')+' membership · '+account.remaining+' generations remaining today';
   const list=$('historyList');list.replaceChildren();
@@ -63,6 +67,8 @@ async function busy(button,fn,status){button.disabled=true;try{await fn()}catch(
 $('requestCode').onclick=()=>busy($('requestCode'),async()=>{await api('account',{action:'request',email:$('email').value.trim()});$('verifyArea').hidden=false;$('accountStatus').textContent='Check your email for a sign-in code.'},'accountStatus');
 $('verify').onclick=()=>busy($('verify'),async()=>{await api('account',{action:'verify',email:$('email').value.trim(),code:$('code').value.trim()});$('code').value='';$('verifyArea').hidden=true;await refresh()},'accountStatus');
 $('logout').onclick=()=>busy($('logout'),async()=>{await api('account',{action:'logout'});account=null;result='';$('request').value='';$('output').textContent='Your BeautyBoss result will appear here.';$('copy').hidden=true;$('accountStatus').textContent='Signed out.'},'accountStatus');
+$('supportSignIn').onclick=()=>jump('account');
+$('sendSupport').onclick=()=>busy($('sendSupport'),async()=>{await api('support',{message:$('supportMessage').value.trim()});$('supportMessage').value='';$('supportStatus').textContent='Message received. We will review your request.'},'supportStatus');
 $('accountJump').onclick=()=>jump('account');$('start').onclick=()=>jump(account?'creator':'account');
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{tool=b.dataset.tool;for(const other of document.querySelectorAll('[data-tool]'))other.setAttribute('aria-pressed',String(other===b));$('toolTitle').textContent=names[tool];jump('creator')};
 $('generate').onclick=()=>busy($('generate'),async()=>{
