@@ -126,3 +126,30 @@ test('disabled production checkout fails closed even without any Stripe configur
     for(const n of names) if(old[n]===undefined) delete process.env[n]; else process.env[n]=old[n];
   }
 });
+
+test('live readiness preflight is owner-only, read-only and checks all billing flags',async()=>{
+  const names=['VERCEL_ENV','STRIPE_PRICE_ID','STRIPE_ACCOUNT_ID','BILLING_ADMIN_EMAIL','BILLING_ENABLED'];
+  const old=Object.fromEntries(names.map(n=>[n,process.env[n]]));
+  const user=c.user,payments=c.payments;
+  try {
+    Object.assign(process.env,{VERCEL_ENV:'production',STRIPE_PRICE_ID:'price_fixture',STRIPE_ACCOUNT_ID:'acct_fixture',BILLING_ADMIN_EMAIL:'owner@example.invalid',BILLING_ENABLED:'false'});
+    let who='other@example.invalid', calls=[];
+    c.user=async()=>({id:'fixture',email:who});
+    c.payments=()=>({
+      prices:{retrieve:async(id)=>{calls.push('price');return {...validPrice,livemode:true}}},
+      accounts:{retrieve:async(id)=>{calls.push('account');return {id,charges_enabled:true,payouts_enabled:true}}},
+      billingPortal:{configurations:{list:async()=>{calls.push('portal config');return {data:[{is_default:true,features:{subscription_cancel:{enabled:true}}}]}}}}
+    });
+    const req={method:'GET',query:{verify:'1'},headers:{}};
+    async function invoke(){let status,data;await billing(req,{setHeader(){},status(n){status=n;return this},json(v){data=v;return this}});return {status,data}}
+    let response=await invoke();
+    assert.equal(response.status,403);assert.deepEqual(calls,[]);
+    who='owner@example.invalid';response=await invoke();
+    assert.equal(response.status,200);assert.equal(response.data.ready,true);assert.equal(response.data.billingEnabled,false);
+    assert.deepEqual(calls.sort(),['account','portal config','price']);
+    assert.ok(Object.values(response.data.checks).every(Boolean));
+  } finally {
+    c.user=user;c.payments=payments;
+    for(const n of names) if(old[n]===undefined) delete process.env[n]; else process.env[n]=old[n];
+  }
+});

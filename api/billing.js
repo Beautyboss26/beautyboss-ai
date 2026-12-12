@@ -2,7 +2,28 @@ const c = require('../lib/core');
 module.exports = async function handler(req, res) {
   c.secure(res);
   try {
-    if (req.method === 'GET') return res.status(200).json({ enabled: process.env.BILLING_ENABLED === 'true' });
+    if (req.method === 'GET') {
+      if (String(req.query?.verify || '') !== '1') return res.status(200).json({ enabled: process.env.BILLING_ENABLED === 'true' });
+      const owner = await c.user(req);
+      if (!process.env.BILLING_ADMIN_EMAIL || owner.email?.toLowerCase() !== process.env.BILLING_ADMIN_EMAIL.toLowerCase()) throw c.httpError(403, 'Not authorized.');
+      // Read-only owner preflight. Never return credentials, account data or create charges.
+      const stripe = c.payments();
+      const expectedAccount = c.required('STRIPE_ACCOUNT_ID');
+      const [price, account, portals] = await Promise.all([
+        stripe.prices.retrieve(c.required('STRIPE_PRICE_ID')),
+        stripe.accounts.retrieve(expectedAccount),
+        stripe.billingPortal.configurations.list({ active: true, limit: 100 })
+      ]);
+      const checks = {
+        liveMode: c.stripeMode() === 'live' && price.livemode === true,
+        monthlyPrice: price.active && price.currency === 'usd' && price.unit_amount === 999 && price.recurring?.interval === 'month' && price.recurring?.interval_count === 1,
+        correctAccount: account.id === expectedAccount,
+        chargesEnabled: account.charges_enabled === true,
+        payoutsEnabled: account.payouts_enabled === true,
+        cancellationEnabled: portals.data.some(p => p.is_default && p.features?.subscription_cancel?.enabled === true)
+      };
+      return res.status(200).json({ ready: Object.values(checks).every(Boolean), billingEnabled: process.env.BILLING_ENABLED === 'true', checks });
+    }
     if (req.method !== 'POST') throw c.httpError(405, 'Method not allowed.');
     c.sameOrigin(req);
     const account = await c.user(req);
