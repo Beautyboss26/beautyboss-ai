@@ -7,22 +7,38 @@ module.exports = async function handler(req, res) {
       const owner = await c.user(req);
       if (!process.env.BILLING_ADMIN_EMAIL || owner.email?.toLowerCase() !== process.env.BILLING_ADMIN_EMAIL.toLowerCase()) throw c.httpError(403, 'Not authorized.');
       // Read-only owner preflight. Never return credentials, account data or create charges.
-      const stripe = c.payments();
-      const expectedAccount = c.required('STRIPE_ACCOUNT_ID');
+      const billingEnabled = process.env.BILLING_ENABLED === 'true';
+      const failures = {};
+      const classify = error => {
+        const status = error?.statusCode ?? error?.status;
+        if ([400, 401, 403, 404, 429, 500, 502, 503, 504].includes(status)) return 'http_' + status;
+        if (error?.type === 'StripeConnectionError') return 'connection_error';
+        if (error?.type === 'StripeAuthenticationError') return 'authentication_error';
+        if (error?.type === 'StripePermissionError') return 'permission_error';
+        return 'unexpected_error';
+      };
+      const check = async (name, operation) => {
+        try { return await operation(); }
+        catch (error) { failures[name] = classify(error); return null; }
+      };
+      const stripe = await check('stripeClient', () => c.payments());
+      if (!stripe) return res.status(200).json({ ready: false, billingEnabled, failures });
+      const expectedAccount = await check('accountConfiguration', () => c.required('STRIPE_ACCOUNT_ID'));
+      const priceId = await check('priceConfiguration', () => c.required('STRIPE_PRICE_ID'));
       const [price, account, portals] = await Promise.all([
-        stripe.prices.retrieve(c.required('STRIPE_PRICE_ID')),
-        stripe.accounts.retrieve(expectedAccount),
-        stripe.billingPortal.configurations.list({ active: true, limit: 100 })
+        priceId ? check('price', () => stripe.prices.retrieve(priceId)) : null,
+        check('account', () => stripe.accounts.retrieve()),
+        check('portal', () => stripe.billingPortal.configurations.list({ active: true, limit: 100 }))
       ]);
       const checks = {
-        liveMode: c.stripeMode() === 'live' && price.livemode === true,
-        monthlyPrice: price.active && price.currency === 'usd' && price.unit_amount === 999 && price.recurring?.interval === 'month' && price.recurring?.interval_count === 1,
-        correctAccount: account.id === expectedAccount,
-        chargesEnabled: account.charges_enabled === true,
-        payoutsEnabled: account.payouts_enabled === true,
-        cancellationEnabled: portals.data.some(p => p.is_default && p.features?.subscription_cancel?.enabled === true)
+        liveMode: c.stripeMode() === 'live' && price?.livemode === true,
+        monthlyPrice: Boolean(price?.active && price.currency === 'usd' && price.unit_amount === 999 && price.recurring?.interval === 'month' && price.recurring?.interval_count === 1),
+        correctAccount: Boolean(expectedAccount && account?.id === expectedAccount),
+        chargesEnabled: account?.charges_enabled === true,
+        payoutsEnabled: account?.payouts_enabled === true,
+        cancellationEnabled: Boolean(portals?.data?.some(p => p.is_default && p.features?.subscription_cancel?.enabled === true))
       };
-      return res.status(200).json({ ready: Object.values(checks).every(Boolean), billingEnabled: process.env.BILLING_ENABLED === 'true', checks });
+      return res.status(200).json({ ready: Object.keys(failures).length === 0 && Object.values(checks).every(Boolean), billingEnabled, checks, failures });
     }
     if (req.method !== 'POST') throw c.httpError(405, 'Method not allowed.');
     c.sameOrigin(req);
