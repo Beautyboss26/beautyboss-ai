@@ -21,3 +21,24 @@ targets:
         SWIFT_VERSION: "5.0"
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
+  BeautyBossUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - BeautyBossUITests
+    dependencies:
+      - target: BeautyBoss
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeliko.beautyboss.preview.uitests
+        SWIFT_VERSION: "5.0"
+schemes:
+  BeautyBoss:
+    build:
+      targets:
+        BeautyBoss: all
+        BeautyBossUITests: [test]
+    test:
+      targets:
+        - BeautyBossUITests
