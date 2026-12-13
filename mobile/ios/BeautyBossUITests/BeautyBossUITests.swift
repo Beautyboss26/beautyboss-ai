@@ -35,12 +35,18 @@ final class BeautyBossUITests: XCTestCase {
         XCTAssertTrue(calendar.waitForExistence(timeout: 5))
         XCTAssertFalse(calendar.isEnabled)
         app.tabBars.buttons["Settings"].tap()
-        let toggle = app.switches["Preview Pro experience"]
+        let toggle = app.buttons["preview-pro"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         toggle.tap()
+        let enabledStatus = app.staticTexts["preview-status"]
+        XCTAssertTrue(enabledStatus.waitForExistence(timeout: 5))
+        XCTAssertEqual(enabledStatus.label, "Pro demo enabled")
         app.tabBars.buttons["Create"].tap()
         if !calendar.isHittable { app.swipeUp() }
         XCTAssertTrue(calendar.waitForExistence(timeout: 5))
+        let enabled = NSPredicate(format: "enabled == true")
+        expectation(for: enabled, evaluatedWith: calendar)
+        waitForExpectations(timeout: 10)
         XCTAssertTrue(calendar.isEnabled)
         calendar.tap()
         app.buttons["Show sample"].tap()
