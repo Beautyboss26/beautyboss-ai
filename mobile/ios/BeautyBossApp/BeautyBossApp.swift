@@ -121,6 +121,7 @@ struct BeautyBossHome: View {
                                     .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(.quaternary))
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityIdentifier("tool-\(tool.rawValue)")
                                 .disabled(tool.requiresPro && !previewPro)
                             }
                         }
