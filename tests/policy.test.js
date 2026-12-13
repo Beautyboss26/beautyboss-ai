@@ -28,11 +28,13 @@ test('Supabase opaque keys are sent only in apikey, retaining explicit user bear
   }
 });
 test('Stripe sandbox and live customer records and API keys are isolated',()=>{
- const oldEnv=process.env.VERCEL_ENV, oldKey=process.env.STRIPE_SECRET_KEY;
+ const oldEnv=process.env.VERCEL_ENV, oldKey=process.env.STRIPE_SECRET_KEY, oldLiveKey=process.env.LIVE_STRIPE_SECRET_KEY;
  try{
+  process.env.LIVE_STRIPE_SECRET_KEY='rk_live_marketplace';
   process.env.VERCEL_ENV='preview';process.env.STRIPE_SECRET_KEY='sk_test_example';assert.equal(c.profileTable(),'bb_test_profiles');assert.equal(c.stripeKey(),'sk_test_example');
   process.env.STRIPE_SECRET_KEY='sk_live_example';assert.throws(()=>c.stripeKey());
-  process.env.VERCEL_ENV='production';assert.equal(c.profileTable(),'bb_profiles');assert.equal(c.stripeKey(),'sk_live_example');
-  process.env.STRIPE_SECRET_KEY='sk_test_example';assert.throws(()=>c.stripeKey());
- }finally{for(const [name,value] of Object.entries({VERCEL_ENV:oldEnv,STRIPE_SECRET_KEY:oldKey})){if(value===undefined)delete process.env[name];else process.env[name]=value;}}
+  process.env.VERCEL_ENV='production';assert.equal(c.profileTable(),'bb_profiles');assert.equal(c.stripeKey(),'rk_live_marketplace');
+  process.env.LIVE_STRIPE_SECRET_KEY='sk_test_example';assert.throws(()=>c.stripeKey());
+  delete process.env.LIVE_STRIPE_SECRET_KEY;assert.throws(()=>c.stripeKey());
+ }finally{for(const [name,value] of Object.entries({VERCEL_ENV:oldEnv,STRIPE_SECRET_KEY:oldKey,LIVE_STRIPE_SECRET_KEY:oldLiveKey})){if(value===undefined)delete process.env[name];else process.env[name]=value;}}
 });
