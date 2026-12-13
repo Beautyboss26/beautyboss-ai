@@ -25,10 +25,11 @@ module.exports = async function handler(req, res) {
       if (!stripe) return res.status(200).json({ ready: false, billingEnabled, failures });
       const expectedAccount = await check('accountConfiguration', () => c.required('STRIPE_ACCOUNT_ID'));
       const priceId = await check('priceConfiguration', () => c.required('STRIPE_PRICE_ID'));
-      const [price, account, portals] = await Promise.all([
+      const portalId = await check('portalConfiguration', () => c.required('STRIPE_PORTAL_CONFIGURATION_ID'));
+      const [price, account, portal] = await Promise.all([
         priceId ? check('price', () => stripe.prices.retrieve(priceId)) : null,
         check('account', () => stripe.accounts.retrieve()),
-        check('portal', () => stripe.billingPortal.configurations.list({ active: true, limit: 100 }))
+        portalId ? check('portal', () => stripe.billingPortal.configurations.retrieve(portalId)) : null
       ]);
       const checks = {
         liveMode: c.stripeMode() === 'live' && price?.livemode === true,
@@ -36,7 +37,7 @@ module.exports = async function handler(req, res) {
         correctAccount: Boolean(expectedAccount && account?.id === expectedAccount),
         chargesEnabled: account?.charges_enabled === true,
         payoutsEnabled: account?.payouts_enabled === true,
-        cancellationEnabled: Boolean(portals?.data?.some(p => p.is_default && p.features?.subscription_cancel?.enabled === true))
+        cancellationEnabled: Boolean(portal?.id === portalId && portal?.active === true && portal?.livemode === true && portal?.features?.subscription_cancel?.enabled === true && portal?.features?.subscription_cancel?.mode === 'at_period_end')
       };
       return res.status(200).json({ ready: Object.keys(failures).length === 0 && Object.values(checks).every(Boolean), billingEnabled, checks, failures });
     }
@@ -53,7 +54,9 @@ module.exports = async function handler(req, res) {
     let plan = await c.membership(account);
     if (action === 'portal') {
       if (!plan.customer) throw c.httpError(400, 'No billing account yet.');
-      const portal = await stripe.billingPortal.sessions.create({ customer: plan.customer, return_url: appUrl.href });
+      const portalParams = { customer: plan.customer, return_url: appUrl.href };
+      if (c.stripeMode() === 'live') portalParams.configuration = c.required('STRIPE_PORTAL_CONFIGURATION_ID');
+      const portal = await stripe.billingPortal.sessions.create(portalParams);
       return res.status(200).json({ url: portal.url });
     }
     if (action !== 'checkout') throw c.httpError(400, 'Invalid billing action.');
