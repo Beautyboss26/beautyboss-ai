@@ -60,13 +60,19 @@ function render(){
   if(!account.history?.length){list.textContent='No saved results yet.';return}
   for(const entry of account.history){const d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('p');s.textContent=(names[entry.tool]||entry.tool)+' · '+new Date(entry.created_at).toLocaleDateString();p.textContent=entry.result;d.append(s,p);list.append(d)}
 }
+let refreshVersion=0;
 async function refresh(){
-  try{account=await api('account');$('accountStatus').textContent=''}catch(e){account=null;if(e.status!==401)$('accountStatus').textContent=e.message}render();
+  const version=++refreshVersion;
+  try{const next=await api('account');if(version!==refreshVersion)return;account=next;$('accountStatus').textContent=''}catch(e){if(version!==refreshVersion)return;account=null;if(e.status!==401)$('accountStatus').textContent=e.message}render();
 }
+function refreshMembership(){if(account&&document.visibilityState==='visible')refresh()}
+window.addEventListener('focus',refreshMembership);
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshMembership()});
+document.addEventListener('visibilitychange',refreshMembership);
 async function busy(button,fn,status){button.disabled=true;try{await fn()}catch(e){if(status)$(status).textContent=e.message}finally{button.disabled=false;render()}}
 $('requestCode').onclick=()=>busy($('requestCode'),async()=>{await api('account',{action:'request',email:$('email').value.trim()});$('verifyArea').hidden=false;$('accountStatus').textContent='Check your email for a sign-in code.'},'accountStatus');
 $('verify').onclick=()=>busy($('verify'),async()=>{await api('account',{action:'verify',email:$('email').value.trim(),code:$('code').value.trim()});$('code').value='';$('verifyArea').hidden=true;await refresh()},'accountStatus');
-$('logout').onclick=()=>busy($('logout'),async()=>{await api('account',{action:'logout'});account=null;result='';$('request').value='';$('output').textContent='Your BeautyBoss result will appear here.';$('copy').hidden=true;$('accountStatus').textContent='Signed out.'},'accountStatus');
+$('logout').onclick=()=>busy($('logout'),async()=>{await api('account',{action:'logout'});++refreshVersion;account=null;result='';$('request').value='';$('output').textContent='Your BeautyBoss result will appear here.';$('copy').hidden=true;$('accountStatus').textContent='Signed out.'},'accountStatus');
 $('supportSignIn').onclick=()=>jump('account');
 $('sendSupport').onclick=()=>busy($('sendSupport'),async()=>{await api('support',{message:$('supportMessage').value.trim()});$('supportMessage').value='';$('supportStatus').textContent='Message received. We will review your request.'},'supportStatus');
 $('accountJump').onclick=()=>jump('account');$('start').onclick=()=>jump(account?'creator':'account');
