@@ -16,8 +16,9 @@
   function showHelp() {
     const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const android = /Android/i.test(navigator.userAgent);
+    instructions.style.whiteSpace = 'pre-line';
     instructions.textContent = ios
-      ? 'Open this page in Safari, tap Share, choose Add to Home Screen, turn on Open as Web App if shown, then tap Add.'
+      ? '1. Open BeautyBoss in the Safari app (blue compass). If you came from TikTok or another app, copy the website address into Safari.\n2. Tap Safari’s Share button (square with an up arrow). If it is hidden, tap the page menu next to the address and choose Share.\n3. Tap View More if shown, then Add to Home Screen.\n4. Keep the name BeautyBoss, turn on Open as Web App if shown, and tap Add.\n5. Open BeautyBoss from its gold BB icon on your Home Screen.\nNo App Store download or payment is needed to install.'
       : android
       ? 'Open this page in Chrome, tap the three-dot menu, then choose Install app or Add to Home screen.'
       : 'Open this page in Chrome or Edge and use the install icon in the address bar or the browser menu if available.';
