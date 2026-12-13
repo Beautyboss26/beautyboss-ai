@@ -157,7 +157,16 @@ struct BeautyBossHome: View {
             NavigationStack {
                 Form {
                     Section("Preview") {
-                        Toggle("Preview Pro experience", isOn: $previewPro)
+                        Button {
+                            previewPro.toggle()
+                        } label: {
+                            Label(previewPro ? "Disable Pro demo" : "Enable Pro demo",
+                                  systemImage: previewPro ? "checkmark.circle.fill" : "lock.open")
+                        }
+                        .accessibilityIdentifier("preview-pro")
+                        Text(previewPro ? "Pro demo enabled" : "Free demo enabled")
+                            .font(.footnote)
+                            .accessibilityIdentifier("preview-status")
                         Text("This switch only unlocks demo screens. It does not create a subscription or grant access to the live service.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
