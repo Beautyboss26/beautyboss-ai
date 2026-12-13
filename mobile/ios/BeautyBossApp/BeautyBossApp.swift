@@ -2,9 +2,16 @@ import SwiftUI
 
 @main
 struct BeautyBossApp: App {
+    private let api = BeautyBossAPI.configured()
     var body: some Scene {
         WindowGroup {
-            BeautyBossHome()
+            Group {
+                if let api {
+                    ConnectedBeautyBossHome(api: api)
+                } else {
+                    BeautyBossHome()
+                }
+            }
                 .tint(Color(red: 0.43, green: 0.13, blue: 0.33))
         }
     }
