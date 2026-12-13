@@ -31,6 +31,13 @@ module.exports = async function handler(req, res) {
         check('account', () => stripe.accounts.retrieve()),
         portalId ? check('portal', () => stripe.billingPortal.configurations.retrieve(portalId)) : null
       ]);
+      const portalChecks = {
+        correctConfiguration: Boolean(portalId && portal?.id === portalId),
+        active: portal?.active === true,
+        liveMode: portal?.livemode === true,
+        cancellationEnabled: portal?.features?.subscription_cancel?.enabled === true,
+        cancellationAtPeriodEnd: portal?.features?.subscription_cancel?.mode === 'at_period_end'
+      };
       const checks = {
         liveMode: c.stripeMode() === 'live' && price?.livemode === true,
         monthlyPrice: Boolean(price?.active && price.currency === 'usd' && price.unit_amount === 999 && price.recurring?.interval === 'month' && price.recurring?.interval_count === 1),
@@ -39,7 +46,7 @@ module.exports = async function handler(req, res) {
         payoutsEnabled: account?.payouts_enabled === true,
         cancellationEnabled: Boolean(portal?.id === portalId && portal?.active === true && portal?.livemode === true && portal?.features?.subscription_cancel?.enabled === true && portal?.features?.subscription_cancel?.mode === 'at_period_end')
       };
-      return res.status(200).json({ ready: Object.keys(failures).length === 0 && Object.values(checks).every(Boolean), billingEnabled, checks, failures });
+      return res.status(200).json({ ready: Object.keys(failures).length === 0 && Object.values(checks).every(Boolean), billingEnabled, checks, portalChecks, failures });
     }
     if (req.method !== 'POST') throw c.httpError(405, 'Method not allowed.');
     c.sameOrigin(req);
