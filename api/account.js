@@ -20,6 +20,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
     if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw c.httpError(400, 'Enter a valid email address.');
+    c.nativeTester(email);
     if (action === 'request') {
       await c.supa('/auth/v1/otp', { method: 'POST', body: JSON.stringify({ email: email.trim(), create_user: true }) });
       return res.status(200).json({ ok: true });

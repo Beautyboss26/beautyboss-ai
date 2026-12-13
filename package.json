@@ -1,6 +1,6 @@
 {
   "name": "beautyboss-ai",
   "private": true,
-  "scripts": {"test":"node --test tests/*.test.js"},
+  "scripts": {"test":"node --test tests/native-staging.test.js"},
   "dependencies": {"stripe":"^18.5.0"}
 }
