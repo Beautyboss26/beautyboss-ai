@@ -1,0 +1,44 @@
+name: BeautyBoss
+options:
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  BeautyBoss:
+    type: application
+    platform: iOS
+    sources:
+      - path: BeautyBossApp
+      - path: ../../icons/icon-512.png
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeliko.beautyboss.preview
+        PRODUCT_NAME: BeautyBoss
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: BeautyBoss
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_BeautyBossStagingOrigin: ""
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+  BeautyBossUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - BeautyBossUITests
+    dependencies:
+      - target: BeautyBoss
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.jeliko.beautyboss.preview.uitests
+        SWIFT_VERSION: "5.0"
+schemes:
+  BeautyBoss:
+    build:
+      targets:
+        BeautyBoss: all
+        BeautyBossUITests: [test]
+    test:
+      targets:
+        - BeautyBossUITests
