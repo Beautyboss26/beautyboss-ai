@@ -1,0 +1,49 @@
+name: iOS prototype build
+
+on:
+  push:
+    branches: [ios-native-foundation]
+    paths:
+      - 'mobile/ios/**'
+      - 'icons/**'
+      - '.github/workflows/ios-prototype.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-prototype-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator-build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out the public repository at this commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init .
+          git remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --depth=1 origin "$GITHUB_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+      - name: Generate project
+        working-directory: mobile/ios
+        run: xcodegen generate
+      - name: Compile unsigned iOS simulator app
+        working-directory: mobile/ios
+        run: |
+          set -euo pipefail
+          xcodebuild -project BeautyBoss.xcodeproj -scheme BeautyBoss -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/beautyboss-derived" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
