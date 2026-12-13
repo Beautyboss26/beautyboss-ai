@@ -8,8 +8,8 @@ const validPrice = { livemode: false, active: true, currency: 'usd',
 
 async function simulate({ enabled = 'true', price = validPrice,
   plan = { customer: 'cus_fixture', pro: false }, open = [],
-  action = 'checkout', env = 'preview' } = {}) {
-  const names = ['BILLING_ENABLED', 'STRIPE_PRICE_ID', 'APP_URL', 'VERCEL_ENV'];
+  action = 'checkout', env = 'preview', portalId } = {}) {
+  const names = ['BILLING_ENABLED', 'STRIPE_PRICE_ID', 'APP_URL', 'VERCEL_ENV', 'STRIPE_PORTAL_CONFIGURATION_ID'];
   const beforeEnv = Object.fromEntries(names.map(n => [n, process.env[n]]));
   const before = Object.fromEntries(['user','membership','payments'].map(n => [n,c[n]]));
   const calls = [];
@@ -17,6 +17,8 @@ async function simulate({ enabled = 'true', price = validPrice,
   try {
     Object.assign(process.env, { BILLING_ENABLED: enabled, STRIPE_PRICE_ID: 'price_fixture',
       APP_URL: 'https://fixture.example', VERCEL_ENV: env });
+    if (portalId) process.env.STRIPE_PORTAL_CONFIGURATION_ID = portalId;
+    else delete process.env.STRIPE_PORTAL_CONFIGURATION_ID;
     c.user = async () => ({ id: 'fixture_user', email: 'test@example.invalid' });
     c.membership = async () => plan;
     c.payments = () => ({
@@ -75,6 +77,15 @@ test('billing portal uses the signed-in customer and configured return URL',asyn
   assert.equal(code,200);
   assert.deepEqual(calls,[['portal',{customer:'cus_fixture',return_url:'https://fixture.example/'}]]);
 });
+test('live customer portal uses the verified configuration, never leaking it into preview',async()=>{
+  const live=await simulate({action:'portal',env:'production',portalId:'bpc_fixture'});
+  assert.equal(live.code,200);
+  assert.deepEqual(live.calls,[['portal',{customer:'cus_fixture',return_url:'https://fixture.example/',configuration:'bpc_fixture'}]]);
+  const missing=await simulate({action:'portal',env:'production'});
+  assert.equal(missing.code,503);assert.deepEqual(missing.calls,[]);
+  const preview=await simulate({action:'portal',portalId:'bpc_fixture'});
+  assert.deepEqual(preview.calls,[['portal',{customer:'cus_fixture',return_url:'https://fixture.example/'}]]);
+});
 test('mis-pasted variable names and publishable keys cannot authorize billing',()=>{
   const set = process.env.STRIPE_SECRET_KEY, env = process.env.VERCEL_ENV;
   try {
@@ -128,17 +139,18 @@ test('disabled production checkout fails closed even without any Stripe configur
 });
 
 test('live readiness preflight is owner-only, read-only and checks all billing flags',async()=>{
-  const names=['VERCEL_ENV','STRIPE_PRICE_ID','STRIPE_ACCOUNT_ID','BILLING_ADMIN_EMAIL','BILLING_ENABLED'];
+  const names=['VERCEL_ENV','STRIPE_PRICE_ID','STRIPE_ACCOUNT_ID','BILLING_ADMIN_EMAIL','BILLING_ENABLED','STRIPE_PORTAL_CONFIGURATION_ID'];
   const old=Object.fromEntries(names.map(n=>[n,process.env[n]]));
   const user=c.user,payments=c.payments;
   try {
-    Object.assign(process.env,{VERCEL_ENV:'production',STRIPE_PRICE_ID:'price_fixture',STRIPE_ACCOUNT_ID:'acct_fixture',BILLING_ADMIN_EMAIL:'owner@example.invalid',BILLING_ENABLED:'false'});
+    Object.assign(process.env,{VERCEL_ENV:'production',STRIPE_PRICE_ID:'price_fixture',STRIPE_ACCOUNT_ID:'acct_fixture',BILLING_ADMIN_EMAIL:'owner@example.invalid',BILLING_ENABLED:'false',STRIPE_PORTAL_CONFIGURATION_ID:'bpc_fixture'});
     let who='other@example.invalid', calls=[];
+    let portal={id:'bpc_fixture',active:true,livemode:true,features:{subscription_cancel:{enabled:true,mode:'at_period_end'}}};
     c.user=async()=>({id:'fixture',email:who});
     c.payments=()=>({
       prices:{retrieve:async(id)=>{calls.push('price');return {...validPrice,livemode:true}}},
       accounts:{retrieve:async()=>{calls.push('account');return {id:'acct_fixture',charges_enabled:true,payouts_enabled:true}}},
-      billingPortal:{configurations:{list:async()=>{calls.push('portal config');return {data:[{is_default:true,features:{subscription_cancel:{enabled:true}}}]}}}}
+      billingPortal:{configurations:{retrieve:async(id)=>{assert.equal(id,'bpc_fixture');calls.push('portal config');return portal}}}
     });
     const req={method:'GET',query:{verify:'1'},headers:{}};
     async function invoke(){let status,data;await billing(req,{setHeader(){},status(n){status=n;return this},json(v){data=v;return this}});return {status,data}}
@@ -148,6 +160,9 @@ test('live readiness preflight is owner-only, read-only and checks all billing f
     assert.equal(response.status,200);assert.equal(response.data.ready,true);assert.equal(response.data.billingEnabled,false);
     assert.deepEqual(calls.sort(),['account','portal config','price']);
     assert.ok(Object.values(response.data.checks).every(Boolean));
+    for (const patch of [{active:false},{livemode:false},{id:'bpc_wrong'},{features:{subscription_cancel:{enabled:false,mode:'at_period_end'}}},{features:{subscription_cancel:{enabled:true,mode:'immediately'}}}]) {
+      const original=portal;portal={...portal,...patch};response=await invoke();assert.equal(response.data.ready,false);assert.equal(response.data.checks.cancellationEnabled,false);portal=original;
+    }
   } finally {
     c.user=user;c.payments=payments;
     for(const n of names) if(old[n]===undefined) delete process.env[n]; else process.env[n]=old[n];
