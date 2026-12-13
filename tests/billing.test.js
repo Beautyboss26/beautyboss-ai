@@ -137,7 +137,7 @@ test('live readiness preflight is owner-only, read-only and checks all billing f
     c.user=async()=>({id:'fixture',email:who});
     c.payments=()=>({
       prices:{retrieve:async(id)=>{calls.push('price');return {...validPrice,livemode:true}}},
-      accounts:{retrieve:async(id)=>{calls.push('account');return {id,charges_enabled:true,payouts_enabled:true}}},
+      accounts:{retrieve:async()=>{calls.push('account');return {id:'acct_fixture',charges_enabled:true,payouts_enabled:true}}},
       billingPortal:{configurations:{list:async()=>{calls.push('portal config');return {data:[{is_default:true,features:{subscription_cancel:{enabled:true}}}]}}}}
     });
     const req={method:'GET',query:{verify:'1'},headers:{}};
